@@ -1,4 +1,4 @@
-import {Face,loadFace} from './face.js';
+import {Face,loadFace,worn,css} from './face.js';
 const $=i=>document.getElementById(i),FN={matte:'مط',satin:'ساتان',gloss:'لامع',shimmer:'شيمر',clear:'شفاف'};
 const TN={foundation:'فاونديشن',powder:'بودرة',concealer:'كونسيلر',bronzer:'برونزر',blush:'بلاشر',highlight:'هايلايتر',shadow:'آيشادو',brow:'حواجب',eyeliner:'آيلاينر',mascara:'ماسكرا',lipliner:'محدد',lips:'روج'},SKIN=['foundation','powder','concealer'];
 const norm=b=>String(b).replace(/\D/g,'').padStart(14,'0');
@@ -10,7 +10,7 @@ let look={},act=null,duo=null,side=0,first={},touched=0;
 try{const b=new URLSearchParams(location.search).get('b');if(b)localStorage.setItem('branch',b.slice(0,12))}catch{}
 
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const dot=s=>{const d=el('i','dot'+(s.f==='clear'?' clear':''));d.style.setProperty('--c',s.c);return d};
+const dot=s=>{const d=el('i','dot'+(s.f==='clear'?' clear':''));d.style.setProperty('--c',s.t==='lips'||s.t==='lipliner'?css(worn(s.c)):s.c);return d};
 const ttl=s=>{const e=el('span'),b=el('bdi','',title(s));b.dir='ltr';e.append(b);return e};
 const title=s=>`${s.n} ${s.s}`.trim()||s.p;
 
