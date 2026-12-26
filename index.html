@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="fest">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,11 +15,12 @@
 </head>
 <body>
 <main id="home" class="view">
+  <div class="scene" aria-hidden="true"><canvas id="snow"></canvas><div class="smear" id="smear"></div></div>
   <header class="hero">
-    <div class="smear" id="smear" aria-hidden="true"></div>
     <h1>جرّبي لونك</h1>
-    <p>صوّر باركود الروج، وشوفي اللون عليكي قبل ما تفتحي العبوة</p>
+    <p>صوّر باركود أي منتج، وشوفي المكياج عليكي قبل ما تفتحي العبوة</p>
   </header>
+  <div id="lookBar" class="lookbar" hidden><div class="dots" id="lookDots"></div><span id="lookN"></span><button id="lookGo">كمّل اللوك</button><button id="lookNew" class="ghost">عميلة جديدة</button></div>
   <button class="big" id="goScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg>صوّر الباركود</button>
   <label class="search"><span class="sr">بحث</span><input id="q" type="search" placeholder="أو اكتب الاسم أو الرقم أو الباركود" autocomplete="off" enterkeyhint="search"></label>
   <div id="results" class="results"></div>
@@ -37,16 +38,20 @@
 <main id="try" class="view cam" hidden>
   <video id="faceVideo" playsinline muted autoplay></video>
   <canvas id="gl"></canvas>
-  <header class="bar"><button class="ic" data-back aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><b id="pname" dir="ltr"></b><button class="ic" id="rescan" aria-label="باركود جديد"><svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M8 8v8M12 8v8M16 8v8"/></svg></button></header>
+  <header class="bar"><button class="ic" data-back aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><b id="pname" dir="ltr"></b><button class="ic" id="listBtn" aria-label="قايمة اللوك"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><em id="listN"></em></button></header>
   <div class="hint" id="tryHint" role="status"></div>
   <section class="panel">
+    <div class="bulbs" id="bulbs" aria-hidden="true"></div>
     <div class="tools"><button id="before">قبل</button><button id="duo" aria-pressed="false">درجتين</button></div>
+    <div class="look" id="look"></div>
     <div class="now" id="now"></div>
+    <div class="pans" id="pans" hidden></div>
     <div class="strip" id="same"></div>
-    <div id="nearBox"><h2>درجات قريبة</h2><div class="near" id="near"></div></div>
+    <div id="nearBox"><h2 id="nearT">درجات قريبة</h2><div class="near" id="near"></div></div>
   </section>
 </main>
 
+<div id="list" class="msg" role="dialog" aria-modal="true" aria-labelledby="listT" hidden><div><h2 id="listT">اللوك</h2><div id="listR" class="items"></div><div class="acts"><button id="listGo">كمّل التجربة</button><button id="listNew" class="ghost">عميلة جديدة</button></div></div></div>
 <div id="msg" class="msg" role="alertdialog" aria-modal="true" aria-labelledby="msgT" hidden><div><h2 id="msgT"></h2><p id="msgP"></p><div class="acts"><button id="msgA"></button><button id="msgB" class="ghost">الصفحة الرئيسية</button></div></div></div>
 <noscript>لازم تفتح الصفحة من Chrome أو Safari.</noscript>
 <script type="module" src="app.js"></script>
