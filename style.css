@@ -19,8 +19,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .ball::after{content:"";position:absolute;left:50%;top:-6%;width:22%;height:13%;transform:translateX(-50%);border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#8a6430,#ffe2a6 45%,#9b7236)}
 .ball0{--s:46px;--x:7%;--y:74px;--w:-1s}.ball1{--s:34px;--x:24%;--y:128px;--w:-3s}.ball2{--s:26px;--x:38%;--y:52px;--w:-2s}.ball3{--s:30px;--x:80%;--y:34px;--w:-4s}.ball4{--s:22px;--x:93%;--y:84px;--w:-2.5s}
 @keyframes swing{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
-h1{font-size:40px;font-weight:600;line-height:1.25}
-.hero p{color:var(--mute);margin-top:6px;max-width:34ch}
+h1{font-size:19px;font-weight:500;line-height:1.6;max-width:30ch}
 .big{display:flex;align-items:center;justify-content:center;gap:12px;min-height:68px;border-radius:18px;background:var(--rose);color:#fff;font-size:20px;font-weight:600}
 .big:active{background:#a91e40}
 .search input{width:100%;min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--plum);padding:0 16px}
