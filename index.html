@@ -47,10 +47,18 @@
     <div class="now" id="now"></div>
     <div class="pans" id="pans" hidden></div>
     <div class="strip" id="same"></div>
-    <div id="nearBox"><h2 id="nearT">درجات قريبة</h2><div class="near" id="near"></div></div>
+    <div id="nearBox"><div class="tabs"><button id="mixT">يكمّل اللوك</button><button id="nearT">درجات قريبة</button></div><div class="near" id="near"></div></div>
   </section>
 </main>
 
+<div id="add" class="msg sheet" role="dialog" aria-modal="true" aria-labelledby="addT" hidden><div>
+  <header><h2 id="addT">ضيف منتج للوك</h2><button id="addX" class="ic" aria-label="اقفل"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <button class="big" id="addScan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3M7 8v8M10.5 8v8M13.5 8v8M17 8v8"/></svg>صوّر الباركود</button>
+  <label class="search"><span class="sr">بحث</span><input id="aq" type="search" placeholder="أو اكتب الاسم أو الرقم أو الباركود" autocomplete="off" enterkeyhint="search"></label>
+  <div id="chips" class="chips"></div>
+  <h3 id="addH"></h3>
+  <div id="addR" class="results"></div>
+</div></div>
 <div id="list" class="msg" role="dialog" aria-modal="true" aria-labelledby="listT" hidden><div><h2 id="listT">اللوك</h2><div id="listR" class="items"></div><div class="acts"><button id="listGo">كمّل التجربة</button><button id="listNew" class="ghost">عميلة جديدة</button></div></div></div>
 <div id="msg" class="msg" role="alertdialog" aria-modal="true" aria-labelledby="msgT" hidden><div><h2 id="msgT"></h2><p id="msgP"></p><div class="acts"><button id="msgA"></button><button id="msgB" class="ghost">الصفحة الرئيسية</button></div></div></div>
 <noscript>لازم تفتح الصفحة من Chrome أو Safari.</noscript>

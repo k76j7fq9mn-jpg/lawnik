@@ -66,11 +66,11 @@ function found(code){
 const pieces=()=>Object.keys(TN).filter(t=>look[t]).map(t=>look[t]);
 // الباليتة: اللون المختار على الجفن، وأغمق لون في الثنية
 const prep=(s,c)=>{if(!s.pal)return s;const L=h=>[1,3,5].reduce((q,i,k)=>q+parseInt(h.slice(i,i+2),16)*[.3,.59,.11][k],0),d=[...s.pal].sort((a,b)=>L(a)-L(b));const m=c||d[d.length>>1];return {...s,c:m,c2:d[0]===m?null:d[0]}};
-function add(s){look[s.t]=prep(s);first[s.t]=s;act=s.t;duo=null;side=0;touched=Date.now()}
+function add(s){look[s.t]=prep(s);first[s.t]=s;act=s.t;duo=null;side=0;tab=null;touched=Date.now()}
 function clearLook(){look={};first={};act=duo=null;side=0}
 function sync(){if(!face)return;face.items={...look};face.duo=duo;face.level=level}
 function pick(s){touched=Date.now();s=prep(s);if(duo&&side)duo=s;else look[act]=s;sync();paint();try{history.replaceState(null,'','#/try/'+look[act].b)}catch{}}
-function drop(t){delete look[t];if(act===t){duo=null;side=0;act=pieces()[0]?.t||null}sync();if(!act)return location.hash='#/';paint();try{history.replaceState(null,'','#/try/'+look[act].b)}catch{}}
+function drop(t){delete look[t];if(act===t){duo=null;side=0;tab=null;act=pieces()[0]?.t||null}sync();if(!act)return location.hash='#/';paint();try{history.replaceState(null,'','#/try/'+look[act].b)}catch{}}
 
 /* التجربة */
 let level=2;
@@ -85,27 +85,58 @@ function loop(me){
   const v=$('faceVideo');let bad=0;
   const step=()=>{if(me!==run)return;try{face.frame(performance.now());bad=0}catch(e){if(++bad>20){camError(e);stop();return}}
     const h=HINT[face.status]??'';if($('tryHint').textContent!==h)$('tryHint').textContent=h;
-    if(!toned&&SKIN.includes(act)&&face.tone()){toned=true;paintNear(shown())}next()};
+    if(!toned&&face.tone()){toned=true;paintNear(shown())}next()};
   const next=()=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(step):requestAnimationFrame(step);next();
 }
 const shown=()=>duo&&side?duo:look[act];
 const lab=l=>{const f=v=>v>.008856?Math.cbrt(v):7.787*v+16/116,[r,g,b]=l,x=f((.4124*r+.3576*g+.1805*b)/.95047),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.08883);return [116*y-16,500*(x-y),200*(y-z)]};
 const lin=h=>[1,3,5].map(i=>(parseInt(h.slice(i,i+2),16)/255)**2.2);
-function match(type){const a=lab(face.tone());return all.filter(x=>x.t===type).map(x=>{const b=lab(lin(x.c));return [Math.hypot((a[0]-b[0])*1.1,(a[1]-b[1])*.7,(a[2]-b[2])*.5),x]}).sort((p,q)=>p[0]-q[0]).slice(0,4).map(x=>x[1])}
+const byTone=(type,a)=>all.filter(x=>x.t===type).map(x=>{const b=lab(lin(x.c));return [Math.hypot((a[0]-b[0])*1.1,(a[1]-b[1])*.7,(a[2]-b[2])*.5),x]}).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const match=type=>byTone(type,lab(face.tone())).slice(0,4);
+
+/* يكمّل اللوك: كل نوع بيجرّ الأنواع اللي بتتلبس معاه، واللون بيتحسب من اللي على الوش */
+const LINK={lips:['lipliner','blush','mascara','eyeliner'],lipliner:['lips','blush','mascara','eyeliner'],blush:['lips','highlight','bronzer','mascara'],bronzer:['blush','highlight','lips','foundation'],highlight:['blush','bronzer','lips','shadow'],shadow:['eyeliner','mascara','brow','lips'],eyeliner:['mascara','shadow','brow','lips'],mascara:['eyeliner','brow','shadow','lips'],brow:['mascara','eyeliner','shadow','lips'],foundation:['concealer','powder','blush','lips'],concealer:['foundation','powder','blush','lips'],powder:['foundation','concealer','blush','lips']};
+const REST=['lips','lipliner','blush','mascara','eyeliner','shadow','brow','highlight','bronzer','foundation','concealer','powder'];
+const hx=h=>lab(lin(h)),hue=a=>Math.atan2(a[2],a[1])*180/Math.PI,turn=(a,b)=>Math.abs((a-b+540)%360-180);
+// كل أصناف النوع مترتبة من الأنسب للوك الحالي. null = مفيش حاجة نقيس عليها
+function rank(type){
+  const o=t=>look[t]&&look[t].f!=='clear'?hx(look[t].c):null,L=o('lips')||o('lipliner'),near=(a,w=1)=>x=>{const b=hx(x.c);return Math.hypot((a[0]-b[0])*w,a[1]-b[1],a[2]-b[2])};
+  if(SKIN.includes(type)){const b=o('foundation')||o('concealer')||o('powder'),t=face?.tone();return b?byTone(type,b):t?byTone(type,lab(t)):null}
+  let f;
+  if(type==='lipliner'){if(!L)return null;f=near([L[0]-4,L[1],L[2]])}
+  else if(type==='lips'){const a=o('lipliner'),b=o('blush');f=a?near([a[0]+4,a[1],a[2]]):b?x=>{const c=hx(x.c);return turn(hue(b),hue(c))+Math.abs(c[0]-46)*.6+Math.abs(Math.hypot(c[1],c[2])-40)*.3}:near(hx('#b5615c'))}
+  else if(type==='blush'){const h=L?hue(L):28;f=x=>{const c=hx(x.c);return turn(h,hue(c))+Math.abs(c[0]-64)*.5+Math.abs(Math.hypot(c[1],c[2])-34)*.3}}
+  else if(type==='eyeliner'||type==='mascara')f=near(hx('#1c1b1c'));
+  else if(type==='brow')f=near(hx('#5b4336'));
+  else if(type==='shadow')f=near(hx((L||o('blush'))&&hue(L||o('blush'))<18?'#8d6460':'#96694e'));
+  else if(type==='bronzer')f=near(hx('#a87350'));
+  else f=near(hx('#e0c0a2'));
+  return all.filter(x=>x.t===type&&x.f!=='clear').map(x=>[f(x),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+}
+// r=0 في الأصناف = رصيدها شبه خلصان، بتتجرب عادي بس مابنرشحهاش
+const best=type=>(rank(type)||[]).find(x=>x.r!==0);
+const mix=n=>[...new Set([...(LINK[act]||[]),...REST])].filter(t=>!look[t]).map(best).filter(Boolean).slice(0,n);
 function swatch(s,near){
   const b=el('button',near?'nr':'sw'),on=shown();b.append(dot(prep(s)));b.setAttribute('aria-label',`${s.p} ${title(s)}`);
   if(near)b.append(el('span','t',title(s)),el('span','',s.p));else{b.append(s.n||'');b.setAttribute('aria-pressed',on.b===s.b)}
   b.onclick=()=>pick(s);return b;
 }
+let tab=null; // اختيار البياع للتبويب: mix أو near، وnull = الافتراضي
 function paintNear(s){
-  const skin=SKIN.includes(s.t),ok=skin&&face?.tone(),n=ok?match(s.t):s.near.map(b=>by.get(norm(b))).filter(Boolean);
-  $('nearT').textContent=ok?'الأقرب لبشرتك (تقريبي)':'درجات قريبة';$('nearBox').hidden=!n.length;$('near').replaceChildren(...n.map(x=>swatch(x,true)));
+  const ok=SKIN.includes(s.t)&&face?.tone(),n=ok?match(s.t):s.near.map(b=>by.get(norm(b))).filter(Boolean),m=mix(4);
+  let v=tab||(duo||SKIN.includes(s.t)?'near':'mix');if(!m.length)v='near';else if(!n.length)v='mix';
+  $('nearT').textContent=ok?'الأقرب لبشرتك (تقريبي)':'درجات قريبة';$('nearT').hidden=!n.length;$('mixT').hidden=!m.length;
+  $('mixT').setAttribute('aria-pressed',v==='mix');$('nearT').setAttribute('aria-pressed',v==='near');$('nearBox').hidden=!n.length&&!m.length;
+  $('near').replaceChildren(...(v==='near'?n.map(x=>swatch(x,true)):m.map(x=>{const b=el('button','nr mix');b.setAttribute('aria-label',`ضيف ${TN[x.t]} ${title(x)}`);b.append(dot(prep(x)),el('b','','+ '+TN[x.t]),el('span','',x.s||x.n?`${title(x)} · ${x.p}`:x.p));b.onclick=()=>addLive(x);return b})));
 }
+$('mixT').onclick=()=>{tab='mix';paintNear(shown())};$('nearT').onclick=()=>{tab='near';paintNear(shown())};
+// إضافة على الوش والكاميرا شغالة
+function addLive(s){add(s);sync();paint();$('add').hidden=true;try{history.replaceState(null,'','#/try/'+s.b)}catch{}}
 const series=s=>all.filter(x=>x.p===s.p&&x.t===s.t).sort((a,b)=>a.n.localeCompare(b.n)||a.s.localeCompare(b.s));
 function paint(){
   const s=shown(),N=$('now'),P=pieces();$('pname').textContent=s.p;$('duo').setAttribute('aria-pressed',!!duo);$('listN').textContent=P.length;
-  const plus=el('button','plus','+ ضيف منتج');plus.onclick=()=>location.hash='#/scan';
-  $('look').replaceChildren(plus,...P.map(x=>{const b=el('button','piece');b.append(dot(x),TN[x.t]);b.setAttribute('aria-pressed',x.t===act);b.onclick=()=>{act=x.t;duo=null;side=0;toned=false;sync();paint();try{history.replaceState(null,'','#/try/'+x.b)}catch{}};return b}));
+  const plus=el('button','plus','+ ضيف منتج');plus.onclick=openAdd;
+  $('look').replaceChildren(plus,...P.map(x=>{const b=el('button','piece');b.append(dot(x),TN[x.t]);b.setAttribute('aria-pressed',x.t===act);b.onclick=()=>{act=x.t;duo=null;side=0;tab=null;sync();paint();try{history.replaceState(null,'','#/try/'+x.b)}catch{}};return b}));
   $('look').querySelector('[aria-pressed=true]')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
   N.className='now'+(duo?' two':'');N.replaceChildren();
   (duo?[look[act],duo]:[look[act]]).forEach((c,i)=>{const e=el(duo?'button':'div');e.append(el('strong','',title(c)),el('small','',duo?(i?'الشمال':'اليمين'):FN[c.f]));if(duo){e.setAttribute('aria-pressed',i===side);e.onclick=()=>{side=i;paint()}}N.append(e)});
@@ -131,20 +162,34 @@ if(new URLSearchParams(location.search).has('cal')){const g=el('div','cal');[1,2
 
 /* البحث */
 const fold=t=>String(t).toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
-function search(){
-  const q=fold($('q').value),R=$('results');R.replaceChildren();if(q.length<2)return;
-  const w=q.split(/\s+/),hit=all.filter(s=>{const t=fold(`${s.br} ${TN[s.t]} ${s.p} ${s.n} ${s.s} ${s.b} ${s.i}`);return w.every(x=>t.includes(x))});
-  if(!hit.length){R.append(el('p','none','مفيش درجة بالاسم أو الرقم ده.'));return}
-  hit.slice(0,40).forEach(s=>{const b=el('button','row'),t=ttl(s);t.append(el('small','',`${TN[s.t]} · ${s.p}`));b.append(dot(prep(s)),t);b.onclick=()=>location.hash='#/try/'+s.b;R.append(b)});
-  if(hit.length>40)R.append(el('p','none',`و${hit.length-40} كمان. اكتب كلمة زيادة عشان تضيّق البحث.`));
+function rows(R,hit,go,max=40){
+  R.replaceChildren(...hit.slice(0,max).map(s=>{const b=el('button','row'),t=ttl(s);t.append(el('small','',title(s)===s.p?TN[s.t]:`${TN[s.t]} · ${s.p}`));b.append(dot(prep(s)),t);b.onclick=()=>go(s);return b}));
+  if(hit.length>max)R.append(el('p','none',`و${hit.length-max} كمان. اكتب كلمة زيادة عشان تضيّق البحث.`));
 }
-$('q').oninput=search;
+function lookup(q,R,go){
+  const w=q.split(/\s+/),hit=all.filter(s=>{const t=fold(`${s.br} ${TN[s.t]} ${s.p} ${s.n} ${s.s} ${s.b} ${s.i}`);return w.every(x=>t.includes(x))});
+  if(hit.length)return rows(R,hit,go);
+  const k=/^\d{8,14}$/.test(q)&&skip.get(norm(q));R.replaceChildren(el('p','none',k?`${k}: مفيهوش لون يبان على الوش.`:'مفيش درجة بالاسم أو الرقم ده.'));
+}
+$('q').oninput=()=>{const q=fold($('q').value);q.length<2?$('results').replaceChildren():lookup(q,$('results'),s=>location.hash='#/try/'+s.b)};
+
+/* ضيف منتج: فوق الكاميرا وهي شغالة */
+let kind=null;
+function openAdd(){kind=null;$('aq').value='';$('add').hidden=false;$('add').scrollTop=0;paintAdd();$('addX').focus()}
+function paintAdd(){
+  const q=fold($('aq').value),R=$('addR'),typing=q.length>1;$('chips').hidden=typing;
+  $('chips').replaceChildren(...REST.map(t=>{const b=el('button','',TN[t]);b.setAttribute('aria-pressed',t===kind);b.onclick=()=>{kind=kind===t?null:t;paintAdd()};return b}));
+  if(typing){$('addH').textContent='';return lookup(q,R,addLive)}
+  if(!kind){$('addH').textContent='مقترح مع اللوك ده';return rows(R,mix(6),addLive)}
+  const r=rank(kind),L=all.filter(s=>s.t===kind);$('addH').textContent=r?'الأنسب للوك الأول':'';rows(R,r?[...r,...L.filter(s=>!r.includes(s))]:L,addLive);
+}
+$('aq').oninput=paintAdd;$('addX').onclick=()=>$('add').hidden=true;$('addScan').onclick=()=>location.hash='#/scan';
 
 /* التنقل */
 function route(){
   const h=location.hash,t=h.match(/^#\/try\/(\d+)/),v=t?'try':h==='#/scan'?'scan':'home';
   stop();$('msg').hidden=true;['home','scan','try'].forEach(i=>$(i).hidden=i!==v);
-  $('list').hidden=true;festive(v==='home');
+  $('list').hidden=$('add').hidden=true;festive(v==='home');
   if(v==='home'){if(Date.now()-touched>6e5)clearLook();const P=pieces();$('lookBar').hidden=!P.length;$('lookDots').replaceChildren(...P.map(dot));$('lookN').textContent=P.length===1?'منتج واحد في اللوك':P.length===2?'منتجين في اللوك':`${P.length} منتجات في اللوك`}
   if(v==='scan')scan();
   if(t){const s=by.get(norm(t[1]));s?tryOn(s):found(t[1])}
@@ -175,4 +220,4 @@ function festive(on){
   // نجهّز ملفات الوش والباركود في الخلفية عشان الشاشة تفتح أسرع
   setTimeout(()=>{loadFace().catch(()=>{});reader().catch(()=>{})},1200);
 })();
-if(new URLSearchParams(location.search).has('test'))window.__t={get lips(){return face},get look(){return look},get duo(){return duo},all:()=>all,add:b=>{add(by.get(norm(b)));sync();paint()},match:t=>match(t)};
+if(new URLSearchParams(location.search).has('test'))window.__t={get lips(){return face},get look(){return look},get duo(){return duo},all:()=>all,add:b=>{add(by.get(norm(b)));sync();paint()},match:t=>match(t),mix:n=>mix(n),rank:t=>rank(t)};

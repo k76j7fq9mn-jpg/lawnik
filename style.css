@@ -90,7 +90,9 @@ h1{font-size:40px;font-weight:600;line-height:1.25}
 .sw .dot{display:block;width:48px;height:48px;margin:2px auto 3px}
 .sw[aria-pressed=true]{color:#fff}
 .sw[aria-pressed=true] .dot{box-shadow:0 0 0 2px var(--ink),0 0 0 4px #fff}
-#nearBox h2{font-size:13px;font-weight:500;color:var(--mute);padding:0 14px}
+.tabs{display:flex;gap:18px;padding:0 14px}
+.tabs button{min-height:34px;font-size:13px;color:var(--mute);border-bottom:2px solid transparent}
+.tabs [aria-pressed=true]{color:var(--blush);font-weight:500;border-color:var(--rose)}
 .near{display:grid;grid-template-columns:1fr 1fr;gap:0 12px;padding:2px 14px 0}
 .nr{min-width:0;min-height:46px;display:grid;grid-template-columns:34px 1fr;column-gap:10px;align-content:center;align-items:center;font-size:11px;line-height:1.4;color:var(--mute);text-align:right}
 .nr .dot{width:34px;height:34px;grid-row:1/3}
@@ -100,10 +102,20 @@ h1{font-size:40px;font-weight:600;line-height:1.25}
 .msg>div{background:var(--plum);border-radius:20px;padding:24px;max-width:400px;width:100%}
 .msg h2{font-size:21px;font-weight:600}
 .msg p{color:var(--blush);margin:8px 0 18px;white-space:pre-line}
+.sheet{display:block;padding:0;overflow:auto;background:var(--ink)}
+.sheet>div{background:none;border-radius:0;max-width:560px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet header{display:flex;align-items:center;justify-content:space-between}
+.sheet .big{min-height:56px;font-size:17px}
+.sheet h3{font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:42px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.chips [aria-pressed=true]{background:var(--blush);color:var(--ink);font-weight:500}
 .acts{display:grid;gap:10px}
 .acts button{min-height:52px;border-radius:14px;background:var(--rose);color:#fff;font-weight:600}
 .acts .ghost{background:none;border:1px solid var(--line);font-weight:400}
-@media (max-height:700px){#nearBox h2,.near>:nth-child(n+3){display:none}.panel{padding-top:8px}.sw .dot{width:40px;height:40px}}
+@media (max-height:700px){.near>:nth-child(n+3){display:none}.panel{padding-top:8px}.sw .dot{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){.ball,.bulbs i{animation:none}}
 .now .back0+.back0{margin-inline-start:0}
 .now .back0{flex:none;align-self:center;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.nr.mix b{font-size:12.5px;font-weight:500;color:var(--blush);white-space:nowrap}
+.sheet h3:empty{display:none}
