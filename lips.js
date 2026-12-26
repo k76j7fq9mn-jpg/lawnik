@@ -1,7 +1,9 @@
 // الوش + الشفايف: تتبّع بـ MediaPipe على الموبايل نفسه، ورسم اللون بـ WebGL.
 const OUT=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185];
 const INN=[78,95,88,178,87,14,317,402,318,324,308,415,310,311,312,13,82,81,80,191];
-const FIN={matte:[.5,1.15,0],satin:[.7,1.45,.07],gloss:[.8,1.7,.2],clear:[1,3,.3]};
+// شدة اللون: e0+e1*إضاءة البشرة = سطوع اللون في إضاءة المكان، sat = تشبّع، op = تغطية
+export const LOOK={1:{e0:.26,e1:1.6,max:.95,sat:.96,op:.92},2:{e0:.24,e1:1.45,max:.88,sat:.9,op:.84},3:{e0:.22,e1:1.3,max:.8,sat:.84,op:.72}};
+const FIN={matte:[.7,1.35,0],satin:[.8,1.5,.05],gloss:[.8,1.7,.2],clear:[1,3,.3]};
 let lm=null,loading=null;
 export function loadFace(){
   return loading??=(async()=>{
@@ -14,7 +16,7 @@ export function loadFace(){
   })().catch(e=>{loading=null;throw e});
 }
 const VS=`attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}`;
-const FS=`precision highp float;varying vec2 v;uniform sampler2D uV,uM;uniform vec2 uS,uP,uD;uniform float uB,uL,uE,uDuo,uOn;
+const FS=`precision highp float;varying vec2 v;uniform sampler2D uV,uM;uniform vec2 uS,uP,uD;uniform float uB,uL,uE,uDuo,uOn,uSat;uniform vec3 uW;
 uniform vec3 cA,cB,fA,fB;uniform float oA,oB;
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 float mask(){float s=0.,w=0.;for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){float k=exp(-float(i*i+j*j)*.35);s+=k*texture2D(uM,v+vec2(float(i),float(j))*uB/uS).r;w+=k;}return smoothstep(.12,.88,s/w);}
@@ -23,7 +25,7 @@ void main(){vec3 src=texture2D(uV,v).rgb;vec2 q=v*uS-uP;float side=uD.x*q.y-uD.y
  if(m>.001){bool b=uDuo>.5&&side<0.;vec3 c=b?cB:cA,f=b?fB:fA;float o=b?oB:oA;
   vec3 l=lin(src);float d=dot(l,vec3(.2126,.7152,.0722))/uL;
   float t=min(pow(max(d,.02),f.x),f.y);
-  vec3 p=lin(c)*t*uE;vec3 r=lin(mix(src,pow(clamp(p,0.,1.),vec3(1./2.2)),m*o));
+  vec3 k=lin(c);k=mix(vec3(dot(k,vec3(.2126,.7152,.0722))),k,uSat);vec3 p=k*uW*t*uE;vec3 r=lin(mix(src,pow(clamp(p,0.,1.),vec3(1./2.2)),m*o));
   r+=m*f.z*smoothstep(1.7,3.4,d)*vec3(.55);
   col=pow(clamp(r,0.,1.),vec3(1./2.2));}
  if(uDuo>.5&&uOn>.5){float e=abs(side)/max(length(uD),1.);col=mix(col,vec3(1.),.8*(1.-smoothstep(uS.x*.0008,uS.x*.0022,e))*(1.-smoothstep(.22,.34,length(q)/length(uD))));}
@@ -36,7 +38,7 @@ export class Lips{
     if(!g)throw new Error('webgl');
     this.m=document.createElement('canvas');this.mx=this.m.getContext('2d');
     this.s=document.createElement('canvas');this.sx=this.s.getContext('2d',{willReadFrequently:true});
-    this.shade=[null,null];this.duo=false;this.bare=false;this.face=null;this.L=0;this.status='';this.ms=0;
+    this.shade=[null,null];this.duo=false;this.bare=false;this.look=2;this.face=null;this.L=0;this.status='';this.ms=0;
     canvas.addEventListener('webglcontextlost',e=>e.preventDefault());
     canvas.addEventListener('webglcontextrestored',()=>this.init());
     this.init();
@@ -46,7 +48,7 @@ export class Lips{
     const p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,VS));g.attachShader(p,sh(g.FRAGMENT_SHADER,FS));g.linkProgram(p);g.useProgram(p);
     g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
     const a=g.getAttribLocation(p,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
-    this.u=n=>g.getUniformLocation(p,n);const U=this.U={};for(const n of ['uV','uM','uS','uP','uD','uB','uL','uE','uDuo','uOn','cA','cB','fA','fB','oA','oB'])U[n]=this.u(n);
+    this.u=n=>g.getUniformLocation(p,n);const U=this.U={};for(const n of ['uV','uM','uS','uP','uD','uB','uL','uE','uDuo','uOn','cA','cB','fA','fB','oA','oB','uSat','uW'])U[n]=this.u(n);
     this.t=[0,1].map(i=>{const t=g.createTexture();g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t);for(const [k,v] of [[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR],[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE]])g.texParameteri(g.TEXTURE_2D,k,v);return t});
     g.uniform1i(U.uV,0);g.uniform1i(U.uM,1);
   }
@@ -59,7 +61,10 @@ export class Lips{
     const Y=c=>.2126*c[0]+.7152*c[1]+.0722*c[2],f=this.face;
     let s=0;for(let i=1;i<20;i++){if(i===10)continue;const a=f[OUT[i]],b=f[INN[i]];s+=Y(at((a.x+b.x)/2,(a.y+b.y)/2))}
     const lip=Math.max(.012,s/18*1.12);
-    const skin=[50,280,151,205,425,199].reduce((q,i)=>q+Y(at(f[i].x,f[i].y)),0)/6;
+    const sk=[50,280,151,205,425,199].map(i=>at(f[i].x,f[i].y)).reduce((q,c)=>q.map((v,k)=>v+c[k]/6),[0,0,0]),skin=Y(sk);
+    // لون إضاءة المكان: نسبة ألوان البشرة مقابل بشرة في إضاءة محايدة، بتأثير مخفف
+    const cl=(v,a,b)=>Math.min(b,Math.max(a,v)),w=[cl((sk[0]/Math.max(sk[1],.004)/1.6)**.7,.85,1.25),1,cl((sk[2]/Math.max(sk[1],.004)/.66)**.7,.6,1.15)];
+    this.W=this.W?this.W.map((v,k)=>v+(w[k]-v)*.1):w;
     this.L=this.L?this.L+(lip-this.L)*.2:lip;this.skin=this.skin?this.skin+(skin-this.skin)*.2:skin;
   }
   frame(now){
@@ -74,8 +79,8 @@ export class Lips{
       g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,this.t[1]);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,this.m);
       const wide=Math.hypot((f[291].x-f[61].x)*W,(f[291].y-f[61].y)*H),c=[(f[13].x+f[14].x)/2*W,(f[13].y+f[14].y)/2*H];
       g.uniform2f(U.uP,...c);g.uniform2f(U.uD,(f[152].x-f[10].x)*W,(f[152].y-f[10].y)*H);g.uniform1f(U.uB,Math.max(.8,wide*.011));
-      g.uniform1f(U.uL,this.L);g.uniform1f(U.uE,Math.min(1,Math.max(.6,.55+this.skin*1.8)));
-      const two=this.duo&&this.shade[1];[['A',this.shade[0]],['B',two||this.shade[0]]].forEach(([k,s])=>{g.uniform3f(U['c'+k],...rgb(s.c));g.uniform3f(U['f'+k],...FIN[s.f]);g.uniform1f(U['o'+k],s.f==='clear'?0:s.o)});
+      g.uniform1f(U.uL,this.L);const K=LOOK[this.look];g.uniform1f(U.uE,Math.min(K.max,K.e0+this.skin*K.e1));g.uniform1f(U.uSat,K.sat);g.uniform3f(U.uW,...this.W);
+      const two=this.duo&&this.shade[1];[['A',this.shade[0]],['B',two||this.shade[0]]].forEach(([k,s])=>{g.uniform3f(U['c'+k],...rgb(s.c));g.uniform3f(U['f'+k],...FIN[s.f]);g.uniform1f(U['o'+k],s.f==='clear'?0:s.o*K.op)});
       g.uniform1f(U.uDuo,two?1:0);on=1;
     }
     g.uniform2f(U.uS,W,H);g.uniform1f(U.uOn,on);if(!on)g.uniform1f(U.uDuo,0);

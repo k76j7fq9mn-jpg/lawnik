@@ -59,7 +59,7 @@ function found(code){
 async function tryOn(s){
   cur=[s,null];side=0;first=s;if(lips)lips.duo=false;paint();$('tryHint').textContent='بنفتح الكاميرا…';
   let me;const v=$('faceVideo');
-  try{me=await open(v,true);if(me==null)return;lips??=new Lips($('gl'),v);lips.L=lips.skin=0;lips.face=null;sync();loop(me);await loadFace()}catch(e){if(me==null||me===run)camError(e)}
+  try{me=await open(v,true);if(me==null)return;lips??=new Lips($('gl'),v);lips.L=lips.skin=0;lips.W=null;lips.face=null;sync();loop(me);await loadFace()}catch(e){if(me==null||me===run)camError(e)}
 }
 const HINT={load:'بنجهز الشاشة… أول مرة بس بتاخد شوية',noface:'خلّي الوش كله جوه الشاشة',far:'قرّبي الموبايل شوية',dark:'الإضاءة ضعيفة، قرّبي من النور عشان اللون يبان مظبوط',ok:''};
 function loop(me){
@@ -68,7 +68,8 @@ function loop(me){
     const h=HINT[lips.status]??'';if($('tryHint').textContent!==h)$('tryHint').textContent=h;next()};
   const next=()=>v.requestVideoFrameCallback?v.requestVideoFrameCallback(step):requestAnimationFrame(step);next();
 }
-function sync(){if(!lips)return;lips.shade=cur;lips.duo=!!cur[1]}
+let look=2;
+function sync(){if(!lips)return;lips.look=look;lips.shade=cur;lips.duo=!!cur[1]}
 function pick(s){cur[side]=s;sync();paint();try{history.replaceState(null,'','#/try/'+cur[0].b)}catch{}}
 function swatch(s,near){
   const b=el('button',near?'nr':'sw');b.append(dot(s));b.setAttribute('aria-label',`${s.p} ${title(s)}`);
@@ -92,6 +93,9 @@ $('duo').onclick=()=>{if(cur[1]){cur=[cur[side],null];side=0}else{const s=cur[0]
 
 // الكاميرا بتقف عند بداية اللوحة عشان الشفايف ماتتغطاش
 new ResizeObserver(([e])=>$('try').style.setProperty('--ph',e.target.offsetHeight+'px')).observe(document.querySelector('.panel'));
+
+// لينك المعايرة ?cal : ثلاث شدات للون عشان نختار الأقرب للمنتج الحقيقي
+if(new URLSearchParams(location.search).has('cal')){const g=el('div','cal');[1,2,3].forEach(n=>{const b=el('button','',n);b.setAttribute('aria-pressed',n===look);b.setAttribute('aria-label','شدة اللون '+n);b.onclick=()=>{look=n;sync();g.querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i+1===n))};g.append(b)});$('before').after(g)}
 
 /* البحث */
 const fold=t=>String(t).toLowerCase().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
